@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>RELAY: one-page solution</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, 'Segoe UI', Inter, Roboto, sans-serif; color: #1b1f27; background: #fff; }
+  .page { width: 297mm; height: 210mm; padding: 9mm 11mm; display: grid; grid-template-rows: auto 1fr auto; gap: 4mm; overflow: hidden; }
+  header { display: flex; align-items: baseline; gap: 14px; border-bottom: 2px solid #2563eb; padding-bottom: 3mm; }
+  header h1 { margin: 0; font-size: 22pt; letter-spacing: .04em; }
+  header h1 span { color: #2563eb; }
+  header p { margin: 0; color: #4b5563; font-size: 11pt; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 3mm; min-height: 0; }
+  section { border: 1px solid #e3e6eb; border-radius: 8px; padding: 2.4mm 3.4mm; }
+  h2 { margin: 0 0 1.4mm; font-size: 9.5pt; text-transform: uppercase; letter-spacing: .06em; color: #2563eb; }
+  p, li { font-size: 8.3pt; line-height: 1.33; margin: 0; }
+  ul, ol { margin: 0; padding-left: 4.2mm; display: flex; flex-direction: column; gap: .6mm; }
+  b { font-weight: 650; }
+  .flow { display: flex; flex-wrap: wrap; gap: 1.2mm; align-items: center; margin: 1.5mm 0 2mm; }
+  .st { font-size: 6.8pt; font-weight: 600; padding: 1mm 2mm; border-radius: 4px; background: #e8efff; color: #1d4ed8; }
+  .st.warn { background: #fdf3e2; color: #b45309; } .st.bad { background: #fdecec; color: #c0262d; } .st.ok { background: #e6f6ec; color: #15803d; }
+  .ar { color: #9ca3af; font-size: 8pt; }
+  .arch { display: grid; grid-template-columns: 1fr; gap: 1.4mm; margin-top: 1mm; }
+  .box { border: 1px solid #cfd6e3; border-radius: 5px; padding: 1.4mm 2.4mm; font-size: 8.2pt; background: #f8f9fb; }
+  .box b { color: #1d4ed8; }
+  .formula { font-family: ui-monospace, Menlo, monospace; font-size: 8pt; background: #f4f5f7; padding: 1.6mm 2.4mm; border-radius: 4px; margin: 1.4mm 0; }
+  .callout { background: #fff8eb; border-color: #f3d19c; }
+  .callout h2 { color: #b45309; }
+  .next { background: #f1ebff; border-color: #d8c9ff; }
+  .next h2 { color: #6d28d9; }
+  footer { display: flex; justify-content: space-between; font-size: 8pt; color: #6b7280; border-top: 1px solid #e3e6eb; padding-top: 2mm; }
+  table { border-collapse: collapse; width: 100%; font-size: 8pt; margin-top: 1mm; }
+  td { padding: .7mm 1.2mm; border-bottom: 1px solid #eef0f3; vertical-align: top; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1><span>RELAY</span> Dispatch Desk</h1>
+    <p>Recommend → assign → confirm → deliver, and no job can silently stall.</p>
+  </header>
+
+  <div class="grid">
+    <!-- Column 1 -->
+    <div class="col">
+      <section>
+        <h2>Problem → solution</h2>
+        <p style="margin-bottom:1.4mm">Dispatchers juggle availability checks, calls and spreadsheets. When a rider doesn't answer, an order <b>sits idle and nobody notices</b>. RELAY gives them:</p>
+        <ul>
+          <li><b>Ranked, explained rider recommendations:</b> eligibility filters, a score, and the reasons in plain English.</li>
+          <li><b>Confirmation with a deadline:</b> every offer expires (default 2 h). Unanswered or rejected offers go to a <b>Manual Queue</b> automatically, with capacity released.</li>
+          <li><b>"Needs attention" dashboard:</b> queue, offers about to expire, deadlines at risk, jobs waiting too long.</li>
+          <li><b>Append-only history</b> for every job: who did what, when, and why.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Dispatcher's main workflow</h2>
+        <ol>
+          <li>Work through <b>Needs attention</b> on the dashboard, most urgent first.</li>
+          <li>Open a job and review the ranked riders, and why others are excluded.</li>
+          <li>Assign the top pick, or <b>override with a reason</b>.</li>
+          <li>The rider confirms → pickup → delivered, or the system escalates on its own.</li>
+          <li>In the Manual Queue: see why it failed, then reassign or cancel.</li>
+        </ol>
+        <div class="flow">
+          <span class="st">READY</span><span class="ar">→</span><span class="st warn">AWAITING CONFIRMATION</span><span class="ar">→</span><span class="st">ACCEPTED</span><span class="ar">→</span><span class="st">PICKED UP</span><span class="ar">→</span><span class="st ok">DELIVERED</span>
+          <span class="ar">↳ timeout / reject / no rider →</span><span class="st bad">MANUAL QUEUE</span><span class="ar">→ reassign</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Column 2 -->
+    <div class="col">
+      <section>
+        <h2>How recommendations work</h2>
+        <p><b>1. Filter:</b> on shift · serves pickup <i>and</i> delivery zone · free capacity ≥ load · hasn't rejected this job.</p>
+        <p style="margin-top:1.2mm"><b>2. Score 0–100</b> (weights shift to proximity for urgent jobs or a near deadline):</p>
+        <div class="formula">0.45·proximity + 0.35·low workload + 0.20·capacity headroom<br/>−20 if likely to miss deadline · −10 if ignored this job before</div>
+        <p><b>3. Explain:</b> each rider shows e.g. <i>"8 min to pickup · no active jobs · 1/2 capacity free"</i>. The assignment stores the rank, score and top-3 snapshot for audit.</p>
+      </section>
+      <section>
+        <h2>Automatic queue handling</h2>
+        <ul>
+          <li>Each offer stores its own <b>expires_at</b>. A sweeper (every 5 s, indexed query) expires overdue offers.</li>
+          <li>In <b>one transaction</b>: attempt → EXPIRED, capacity released, job → MANUAL_QUEUE with a reason, two events written.</li>
+          <li>A <b>late confirmation</b> is refused even if the sweeper hasn't run yet, so the outcome never depends on timing.</li>
+          <li>Rejection takes the same path; that rider isn't suggested again for the job.</li>
+          <li>Configurable threshold; a <b>simulated clock</b> ("+2 h") shows it in one click.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Correctness guarantees</h2>
+        <table>
+          <tr><td>Duplicate job</td><td>Idempotency-Key + UNIQUE order ref → returns original</td></tr>
+          <tr><td>Double assign</td><td>Version check (409) + partial unique index: one live attempt per job</td></tr>
+          <tr><td>Timeout vs confirm</td><td>Status-guarded UPDATE: exactly one wins</td></tr>
+          <tr><td>Over-booking</td><td>Atomic conditional reserve + CHECK 0 ≤ reserved ≤ capacity</td></tr>
+        </table>
+      </section>
+    </div>
+
+    <!-- Column 3 -->
+    <div class="col">
+      <section>
+        <h2>Architecture &amp; data model</h2>
+        <div class="arch">
+          <div class="box"><b>React UI</b> (Vite, TanStack Query, polls 5 s)</div>
+          <div class="box"><b>Express routes:</b> validate (zod) → call one service</div>
+          <div class="box"><b>Services:</b> intake · recommend · assign/confirm/reject · deliver · timeout sweeper. One transaction each</div>
+          <div class="box"><b>Domain (pure):</b> state machine · scoring. Unit-tested without a DB</div>
+          <div class="box"><b>SQLite:</b> constraints, partial indexes, append-only event triggers</div>
+        </div>
+        <p style="margin-top:2mm"><b>jobs</b> (the order, version-locked) 1─* <b>assignments</b> (each <i>attempt</i>: PENDING/ACCEPTED/REJECTED/EXPIRED/CANCELLED/COMPLETED, own reserved load &amp; expiry) *─1 <b>riders</b> (capacity, reserved load, zones). <b>job_events</b>: append-only audit trail.</p>
+      </section>
+      <section class="callout">
+        <h2>Key trade-off</h2>
+        <p><b>SQLite + in-process sweeper instead of Postgres + a job queue.</b> Zero setup for a single desk, and correctness doesn't depend on it: deadlines are stored data and every write is guarded, so a missed tick only delays the queue update, never the outcome. Moving to Postgres + <code>SKIP LOCKED</code> keeps the same SQL and rules.</p>
+      </section>
+      <section class="next">
+        <h2>With another week</h2>
+        <ol>
+          <li><b>Rider app + reminders</b> at 75% of the timeout. Fix the cause of timeouts, not just the symptom.</li>
+          <li><b>Auto-redispatch</b> to the next-best rider (capped attempts, deadline-aware) before falling back to the queue.</li>
+          <li><b>Auth, server push, Postgres</b>: trustworthy actors, live updates, several instances.</li>
+        </ol>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>TypeScript · Express 5 · better-sqlite3 · React 18 · 64 automated tests (rules, races, API)</span>
+    <span>Run: <code>npm run setup &amp;&amp; npm run dev</code> → localhost:5173 · Details: README, docs/DESIGN.md, docs/API.md</span>
+  </footer>
+</div>
+</body>
+</html>
