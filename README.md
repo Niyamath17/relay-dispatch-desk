@@ -1,4 +1,4 @@
-# RELAY: the Autonomous Dispatch Desk
+# Project RELAY: The Autonomous Dispatch Desk
 
 A working dispatch desk for a delivery operation. It takes delivery jobs in, recommends riders, lets dispatchers assign or override, waits for rider confirmation, **automatically moves unconfirmed or rejected jobs to a Manual Queue**, and tracks each delivery to completion with a full audit trail.
 
